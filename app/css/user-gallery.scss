@@ -6,13 +6,21 @@
     grid-template-columns: 1fr 1fr 1fr;
     grid-template-rows: auto;
     grid-gap: 16px;
-
-    @media screen and (max-width: 480px) {
-      grid-template-columns: 1fr;
-    }
   }
 
   > .heading + .items {
     margin-top: 32px;
+  }
+}
+
+@media screen and (max-width: 1120px) {
+  .user-gallery > .items {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+@media screen and (max-width: 767px) {
+  .user-gallery > .items {
+    grid-template-columns: 1fr;
   }
 }
