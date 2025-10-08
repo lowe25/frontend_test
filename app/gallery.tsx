@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useMemo } from "react";
 import Avatar from "boring-avatars";
 import {
   FaRegCircleXmark,
@@ -11,20 +11,46 @@ import {
 
 import Controls from "./controls";
 import Modal from "./modal";
-
 import { User } from "./types/user";
 
 export type GalleryProps = {
   users: User[];
 };
+
 const Gallery = ({ users }: GalleryProps) => {
-  const [usersList, setUsersList] = useState(users);
+  const [sortKey, setSortKey] = useState<"name" | "company" | "email">("name");
+  const [ascending, setAscending] = useState(true);
   const [selectedUser, setSelectedUser] = useState<User | null>(null);
   const [isModalOpen, setIsModalOpen] = useState(false);
 
-  const handleModalOpen = (id: number) => {
-    const user = usersList.find((item) => item.id === id) || null;
+  const sortedUsers = useMemo(() => {
+    return [...users].sort((a, b) => {
+      let fieldA = "";
+      let fieldB = "";
 
+      switch (sortKey) {
+        case "name":
+          fieldA = a.name.toLowerCase();
+          fieldB = b.name.toLowerCase();
+          break;
+        case "company":
+          fieldA = a.company.name.toLowerCase();
+          fieldB = b.company.name.toLowerCase();
+          break;
+        case "email":
+          fieldA = a.email.toLowerCase();
+          fieldB = b.email.toLowerCase();
+          break;
+      }
+
+      if (fieldA < fieldB) return ascending ? -1 : 1;
+      if (fieldA > fieldB) return ascending ? 1 : -1;
+      return 0;
+    });
+  }, [users, sortKey, ascending]);
+
+  const handleModalOpen = (id: number) => {
+    const user = sortedUsers.find((u) => u.id === id) || null;
     if (user) {
       setSelectedUser(user);
       setIsModalOpen(true);
@@ -40,13 +66,19 @@ const Gallery = ({ users }: GalleryProps) => {
     <div className="user-gallery">
       <div className="heading">
         <h1 className="title">Users</h1>
-        <Controls />
+        <Controls
+          sortKey={sortKey}
+          ascending={ascending}
+          onSortKeyChange={setSortKey}
+          onDirectionChange={setAscending}
+        />
       </div>
+
       <div className="items">
-        {usersList.map((user, index) => (
+        {sortedUsers.map((user) => (
           <div
+            key={user.id}
             className="item user-card"
-            key={index}
             onClick={() => handleModalOpen(user.id)}
           >
             <div className="body">
@@ -63,20 +95,21 @@ const Gallery = ({ users }: GalleryProps) => {
             </div>
           </div>
         ))}
+
         <Modal isOpen={isModalOpen} onClose={handleModalClose}>
-          <div className="user-panel">
-            <div className="header">
-              <div
-                role="button"
-                tabIndex={0}
-                className="close"
-                onClick={handleModalClose}
-              >
-                <FaRegCircleXmark size={32} />
+          {selectedUser && (
+            <div className="user-panel">
+              <div className="header">
+                <div
+                  role="button"
+                  tabIndex={0}
+                  className="close"
+                  onClick={handleModalClose}
+                >
+                  <FaRegCircleXmark size={32} />
+                </div>
               </div>
-            </div>
-            <div className="body">
-              {selectedUser && (
+              <div className="body">
                 <div className="user-info info">
                   <div className="avatar">
                     <Avatar
@@ -103,7 +136,7 @@ const Gallery = ({ users }: GalleryProps) => {
                     <FaPhone className="icon" />
                     <div className="value">{selectedUser.phone}</div>
                   </div>
-                  <div className="fields">
+                  <div className="field">
                     <FaEnvelope className="icon" />
                     <div className="value">{selectedUser.email}</div>
                   </div>
@@ -114,9 +147,9 @@ const Gallery = ({ users }: GalleryProps) => {
                     </div>
                   </div>
                 </div>
-              )}
+              </div>
             </div>
-          </div>
+          )}
         </Modal>
       </div>
     </div>
